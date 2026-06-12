@@ -1,0 +1,3 @@
+dataset_path: data/math500.jsonl
+split: dev_5
+max_examples: 5

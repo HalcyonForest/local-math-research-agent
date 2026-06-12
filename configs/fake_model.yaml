@@ -1,0 +1,16 @@
+model_backend: fake
+model_name: scripted-fake
+temperature: 0.0
+max_tokens: 1024
+dataset_path: tests/fixtures/tiny_math.jsonl
+split: fixture_2
+max_examples: 2
+max_llm_calls_per_problem: 8
+max_tool_calls_per_problem: 4
+max_runtime_sec_per_problem: 30
+enable_checkpoints: true
+enable_semantic_cache: true
+enable_visualization: true
+enable_verifier_gates: true
+output_dir: runs/fake
+random_seed: 7

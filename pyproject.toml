@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "langgraph-math-research-agent"
+version = "0.1.0"
+description = "Local-first LangGraph/LangChain Math Research Agent Harness for small Qwen models."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Egor Tkachenko" }]
+dependencies = [
+  "langgraph>=0.2.60",
+  "langchain-core>=0.3.25",
+  "langchain-openai>=0.2.12",
+  "langchain-ollama>=0.2.1",
+  "pydantic>=2.8",
+  "PyYAML>=6.0",
+  "sympy>=1.13",
+  "numpy>=1.26",
+  "matplotlib>=3.8",
+  "tqdm>=4.66",
+]
+
+[project.urls]
+Homepage = "https://github.com/HalcyonForest/local-math-research-agent"
+Repository = "https://github.com/HalcyonForest/local-math-research-agent"
+Issues = "https://github.com/HalcyonForest/local-math-research-agent/issues"
+
+[project.optional-dependencies]
+test = ["pytest>=8.2"]
+
+[project.scripts]
+langgraph-math-agent = "langgraph_math_research_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+  "local_llm: requires a locally running LLM endpoint",
+]

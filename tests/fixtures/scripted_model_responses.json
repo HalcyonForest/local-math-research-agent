@@ -1,0 +1,9 @@
+{
+  "default": [
+    "{\"nodes\":[{\"node_id\":\"parse_problem\",\"title\":\"Parse\",\"objective\":\"Parse the problem\",\"dependencies\":[],\"expected_artifact_type\":\"ProblemParse\",\"allowed_tools\":[],\"max_llm_calls\":1,\"max_tool_calls\":0},{\"node_id\":\"generate_candidate_approaches\",\"title\":\"Solve\",\"objective\":\"Find a candidate answer\",\"dependencies\":[\"parse_problem\"],\"expected_artifact_type\":\"CandidateAnswer\",\"allowed_tools\":[\"python\",\"sympy\"],\"max_llm_calls\":2,\"max_tool_calls\":2},{\"node_id\":\"verify_candidate\",\"title\":\"Verify\",\"objective\":\"Verify the candidate\",\"dependencies\":[\"generate_candidate_approaches\"],\"expected_artifact_type\":\"VerificationResult\",\"allowed_tools\":[\"sympy\"],\"max_llm_calls\":1,\"max_tool_calls\":2},{\"node_id\":\"finalize_answer\",\"title\":\"Finalize\",\"objective\":\"Return the final answer\",\"dependencies\":[\"verify_candidate\"],\"expected_artifact_type\":\"FinalAnswer\",\"allowed_tools\":[],\"max_llm_calls\":1,\"max_tool_calls\":0}]}",
+    "Reasoning: 2+2 is 5.\nFinal answer: 5",
+    "{\"failure_mode\":\"wrong_numeric_result\",\"explanation\":\"Verifier rejected the candidate.\",\"recommended_action\":\"request_new_candidate\",\"target_node_id\":\"generate_candidate_approaches\",\"required_context_artifact_ids\":[],\"new_constraints_for_solver\":\"Use direct arithmetic or symbolic solving.\"}",
+    "Reasoning: Repairing the arithmetic gives 2+2=4.\nFinal answer: 4",
+    "Final answer: 4"
+  ]
+}

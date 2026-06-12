@@ -1,0 +1,169 @@
+cards:
+  - strategy_id: rp_try_small_cases
+    name: Try small cases
+    bank: research_paradigms
+    domain: general
+    technique_type: research_paradigm
+    when_to_use: ["Pattern, counting, number theory, sequence, or recursive structure is unclear."]
+    signals: ["pattern", "sequence", "small", "positive integer", "how many", "least", "greatest"]
+    key_questions: ["What happens for n=1,2,3?", "Does the pattern stabilize?", "Which cases are impossible?"]
+    procedure: ["Compute n=1,2,3 or the three smallest legal cases explicitly.", "Write a small table: input, constraint check, observed output.", "Form a conjecture only after the table has a stable pattern.", "Test one extra case; abandon this strategy if the extra check fails."]
+    anti_patterns: ["Do not extrapolate from one example.", "Do not use this when the problem has no small parameter or finite cases.", "Do not ignore constraints that fail for small cases."]
+    example_sketch: "For an alternating sum, group terms in pairs before generalizing."
+    tags: ["sequence_sum", "digit_divisibility", "probability_enumeration", "casework"]
+    difficulty: 1
+    token_budget: 110
+  - strategy_id: rp_work_backwards
+    name: Work backwards
+    bank: research_paradigms
+    domain: general
+    technique_type: research_paradigm
+    when_to_use: ["The target form is clearer than the construction."]
+    signals: ["find", "least", "construct", "must be", "final", "target"]
+    key_questions: ["What would the last step have to be?", "Which prior value could produce the desired form?"]
+    procedure: ["State the requested final condition in one equation or constraint.", "Ask what the immediately previous step must have looked like.", "Reverse only operations that preserve the domain.", "Run the derived candidate forward through the original problem before answering."]
+    anti_patterns: ["Do not assume inverse steps preserve integer or domain constraints.", "Do not use if no final condition or construction target is identifiable."]
+    example_sketch: "For digit constraints, start from divisibility and reconstruct allowable endings."
+    tags: ["digit_divisibility", "equation_substitution", "minimality"]
+    difficulty: 2
+    token_budget: 100
+  - strategy_id: rp_invariant_search
+    name: Invariant search
+    bank: research_paradigms
+    domain: general
+    technique_type: research_paradigm
+    when_to_use: ["Operations transform objects but some quantity may stay fixed."]
+    signals: ["operation", "move", "replace", "always", "after", "game"]
+    key_questions: ["What parity, sum, residue, or order is preserved?", "What changes monotonically?"]
+    procedure: ["List the exact operation or repeated transformation.", "Test parity, residue mod 2/3/5, total sum, product sign, and ordering on two legal moves.", "Keep only quantities unchanged by every move.", "Use surviving invariants to rule out candidates or force the answer type."]
+    anti_patterns: ["Do not use an invariant before checking every allowed move.", "Do not apply to one-shot arithmetic problems with no transformation."]
+    example_sketch: "If every move changes two signs, parity of negative signs may be invariant."
+    tags: ["parity_argument", "modular_arithmetic", "game"]
+    difficulty: 3
+    token_budget: 120
+  - strategy_id: rp_extremal_principle
+    name: Extremal principle
+    bank: research_paradigms
+    domain: general
+    technique_type: research_paradigm
+    when_to_use: ["A finite configuration has a minimum, maximum, leftmost, largest, or smallest object."]
+    signals: ["maximum", "minimum", "largest", "smallest", "least", "greatest"]
+    key_questions: ["What object is extreme?", "What contradiction follows from improving it?"]
+    procedure: ["Name the ordered finite set and the chosen extreme object.", "Write the constraint that the extreme object must satisfy.", "Check whether changing it slightly improves, worsens, or contradicts the condition.", "Use the contradiction or bound to narrow the answer."]
+    anti_patterns: ["Do not pick an extreme object that the problem does not guarantee exists.", "Do not report a bound unless equality/feasibility is checked."]
+    example_sketch: "In geometry, choose the largest angle or longest side to force inequalities."
+    tags: ["bounding_and_search", "inequality", "geometry_formula"]
+    difficulty: 3
+    token_budget: 110
+  - strategy_id: rp_split_into_cases
+    name: Split into cases
+    bank: research_paradigms
+    domain: general
+    technique_type: research_paradigm
+    when_to_use: ["The problem has discrete alternatives or hidden parity/sign cases."]
+    signals: ["integer", "positive", "absolute value", "even", "odd", "case", "or"]
+    key_questions: ["Which cases are exhaustive?", "Can symmetry merge cases?", "Which case is impossible?"]
+    procedure: ["Use this only when a visible condition creates branches: parity, sign, absolute value, piecewise rule, or combinatorial type.", "Identify the smallest complete non-overlapping split.", "Solve each case with the same output field.", "Combine cases and explicitly remove impossible or duplicate cases."]
+    anti_patterns: ["Do not create overlapping cases without correcting double counts.", "Do not use as a generic fallback when no branch condition is visible."]
+    example_sketch: "For absolute values, split by the sign of each critical expression."
+    tags: ["casework", "absolute_value", "parity_argument"]
+    difficulty: 2
+    token_budget: 110
+  - strategy_id: rp_reparameterize
+    name: Reparameterize
+    bank: research_paradigms
+    domain: general
+    technique_type: transformation_pattern
+    when_to_use: ["The variables are constrained by sums, products, ratios, or symmetry."]
+    signals: ["let", "ratio", "sum", "product", "symmetric", "positive"]
+    key_questions: ["Which substitution makes constraints automatic?", "Can variables be expressed by fewer parameters?"]
+    procedure: ["Name the constraint that makes the current variables awkward.", "Introduce one or two parameters that satisfy the constraint automatically.", "Rewrite the objective in the new parameters.", "Translate the final answer back and check domain restrictions."]
+    anti_patterns: ["Do not lose domain restrictions during substitution.", "Do not reparameterize if it creates more variables than it removes."]
+    example_sketch: "For a+b fixed, write a=m+d and b=m-d."
+    tags: ["substitution", "vieta_formulas", "functional_equations"]
+    difficulty: 3
+    token_budget: 120
+  - strategy_id: rp_equivalent_formulation
+    name: Find an equivalent formulation
+    bank: research_paradigms
+    domain: general
+    technique_type: research_paradigm
+    when_to_use: ["The direct statement is awkward but can be translated."]
+    signals: ["equivalent", "if and only if", "show", "condition", "means"]
+    key_questions: ["Can the condition become an equation, graph, count, or invariant?", "Which representation removes clutter?"]
+    procedure: ["Translate each sentence into a symbolic equation, count, graph relation, or congruence.", "Mark which translated conditions are equivalent and which are only necessary.", "Solve the cleaner equivalent formulation.", "Check the answer against the original wording before finalizing."]
+    anti_patterns: ["Do not replace a condition with only a necessary condition.", "Do not drop units, positivity, integrality, or distinctness constraints."]
+    example_sketch: "A divisibility word problem can become congruences."
+    tags: ["modular_arithmetic", "expression_simplification", "transform_geometry_to_algebra"]
+    difficulty: 2
+    token_budget: 120
+  - strategy_id: rp_symmetry_search
+    name: Search for symmetry
+    bank: research_paradigms
+    domain: general
+    technique_type: research_paradigm
+    when_to_use: ["Expressions or configurations repeat under swaps, rotations, or sign changes."]
+    signals: ["symmetric", "regular", "circle", "roots", "swap", "permutation"]
+    key_questions: ["What transformation leaves the problem unchanged?", "Can symmetric variables be grouped?"]
+    procedure: ["Identify swaps, rotations, sign changes, or repeated structures that leave the problem unchanged.", "Group objects or cases only under transformations that preserve labels and constraints.", "Use symmetric sums, canonical positions, or orbit sizes to reduce work.", "Check whether any label/order breaks the symmetry."]
+    anti_patterns: ["Do not assume symmetry when labels or order break it.", "Do not average asymmetric quantities."]
+    example_sketch: "For regular polygons, reduce rotations modulo a central angle."
+    tags: ["regular_polygon_rotation", "roots_of_unity", "vieta_formulas"]
+    difficulty: 2
+    token_budget: 100
+  - strategy_id: rp_boundary_cases
+    name: Boundary cases
+    bank: research_paradigms
+    domain: general
+    technique_type: verification_heuristic
+    when_to_use: ["Answer depends on inequalities, ranges, extrema, or domains."]
+    signals: ["range", "maximum", "minimum", "at least", "at most", "domain"]
+    key_questions: ["What happens at endpoints?", "Are equality cases possible?", "Does the candidate violate a boundary?"]
+    procedure: ["List all domain restrictions, excluded values, and endpoint cases.", "Check equality cases before optimizing.", "Reject candidates outside the permitted range.", "If several answers survive, prefer the one satisfying all boundary constraints."]
+    anti_patterns: ["Do not optimize an expression before establishing its domain.", "Do not ignore denominator-zero or angle-range restrictions."]
+    example_sketch: "For rational functions, excluded denominator roots can change the answer set."
+    tags: ["domain_constraint", "rational_asymptote_sum", "max_min_check"]
+    difficulty: 2
+    token_budget: 100
+  - strategy_id: rp_auxiliary_object
+    name: Construct an auxiliary object
+    bank: research_paradigms
+    domain: general
+    technique_type: research_paradigm
+    when_to_use: ["A direct relation is missing but an added line, variable, graph, or count may expose it."]
+    signals: ["geometry", "circle", "triangle", "graph", "construct", "draw"]
+    key_questions: ["What extra object makes known theorems applicable?", "Can the auxiliary object be checked?"]
+    procedure: ["Name the missing relation or theorem you want to unlock.", "Add the simplest forced object: a radius, altitude, coordinate axis, variable, graph edge, or counted set.", "Use only properties implied by the original problem plus the added object.", "Verify the auxiliary object did not introduce an extra assumption."]
+    anti_patterns: ["Do not add assumptions not implied by the diagram/text.", "Do not use on purely arithmetic tasks with no missing relation."]
+    example_sketch: "Add a radius to a tangent point to create a right angle."
+    tags: ["auxiliary_lines", "circle_theorems", "coordinate_geometry"]
+    difficulty: 3
+    token_budget: 120
+  - strategy_id: rp_minimal_counterexample
+    name: Minimal counterexample
+    bank: research_paradigms
+    domain: general
+    technique_type: research_paradigm
+    when_to_use: ["A universal claim needs proof or a repeated descent pattern is visible."]
+    signals: ["for all", "prove", "impossible", "positive integer", "minimal"]
+    key_questions: ["Assume a smallest counterexample; can it be reduced?", "Which measure strictly decreases?"]
+    procedure: ["Assume the smallest failing object.", "Use constraints to build a smaller failing object.", "Contradict minimality."]
+    anti_patterns: ["Do not use descent without a well-founded positive measure."]
+    example_sketch: "Infinite descent in divisibility often reduces a common factor."
+    tags: ["infinite_descent", "divisibility_constraints"]
+    difficulty: 4
+    token_budget: 130
+  - strategy_id: rp_relax_and_tighten
+    name: Relax and tighten
+    bank: research_paradigms
+    domain: general
+    technique_type: research_paradigm
+    when_to_use: ["The exact problem is hard, but bounds or a relaxed version is easy."]
+    signals: ["at least", "at most", "maximum", "minimum", "bound", "estimate"]
+    key_questions: ["What relaxed problem gives a bound?", "Can equality be achieved?"]
+    procedure: ["Drop a difficult constraint to get a bound.", "Solve the relaxed version.", "Tighten by checking feasibility/equality."]
+    anti_patterns: ["Do not report a relaxed optimum without proving feasibility in the original problem."]
+    example_sketch: "Bound a digit search by divisibility first, then check digit constraints."
+    tags: ["bounding_and_search", "inequality", "minimality"]
+    difficulty: 4
+    token_budget: 130

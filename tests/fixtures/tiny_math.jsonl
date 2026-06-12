@@ -1,0 +1,2 @@
+{"id":"fixture-1","problem":"Compute 2 + 2.","target":"4","subject":"Arithmetic","difficulty":"easy","source":"fixture"}
+{"id":"fixture-2","problem":"Solve for x: x^2 - 5*x + 6 = 0. Give the smaller solution.","target":"2","subject":"Algebra","difficulty":"easy","source":"fixture"}
