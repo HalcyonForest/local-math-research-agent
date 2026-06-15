@@ -10,6 +10,7 @@ from langgraph_math_research_agent.baselines.bare import run_bare
 from langgraph_math_research_agent.baselines.python_tool import run_python_tool_baseline
 from langgraph_math_research_agent.baselines.strong_prompt import run_strong_prompt
 from langgraph_math_research_agent.config import HarnessConfig
+from langgraph_math_research_agent.data_analysis.runtime import DATA_MODES, run_data_ablation, run_data_mode
 from langgraph_math_research_agent.evaluation.datasets import load_jsonl_dataset
 from langgraph_math_research_agent.evaluation.metrics import aggregate_metrics
 from langgraph_math_research_agent.evaluation.reports import write_problem_report, write_run_report
@@ -66,11 +67,13 @@ STRATEGY_MODES = [
     "strategy_plus_pattern_no_tools",
     "random_pattern_control",
 ]
-MODES = [*CORE_MODES, *CONTRIBUTION_MODES, *STRATEGY_MODES]
+MODES = [*CORE_MODES, *CONTRIBUTION_MODES, *STRATEGY_MODES, *DATA_MODES]
 GRAPH_MODES = {"full_langgraph_harness", *CONTRIBUTION_MODES, *STRATEGY_MODES}
 
 
 def run_mode(mode: str, model, cfg: HarnessConfig, output_dir: str | Path) -> dict:
+    if mode in DATA_MODES:
+        return run_data_mode(mode, model, cfg, output_dir)
     effective_cfg = _cfg_for_mode(mode, cfg)
     examples = load_jsonl_dataset(cfg.dataset_path, cfg.max_examples)
     out = Path(output_dir) / mode
@@ -144,6 +147,8 @@ def run_mode(mode: str, model, cfg: HarnessConfig, output_dir: str | Path) -> di
 def run_ablation(model, cfg: HarnessConfig, modes: list[str] | None = None, output_dir: str | Path | None = None) -> dict:
     selected = modes or CORE_MODES
     out = Path(output_dir or cfg.output_dir)
+    if selected and all(mode in DATA_MODES for mode in selected):
+        return run_data_ablation(model, cfg, selected, out)
     combined = {}
     for mode in _progress(selected, desc="ablation modes", unit="mode", leave=True):
         combined[mode] = run_mode(mode, model, cfg, out)

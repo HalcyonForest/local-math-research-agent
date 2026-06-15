@@ -1,0 +1,3 @@
+{"id":"da_tiny_1","question":"What is the total revenue in orders.csv?","target":"840","data_files":["orders.csv"],"source":"tiny_data_analysis"}
+{"id":"da_tiny_2","question":"Which customer segment has the higher average spend in customers.csv?","target":"enterprise","data_files":["customers.csv"],"source":"tiny_data_analysis"}
+{"id":"da_tiny_3","question":"Which region has the larger number of customers in customers.csv?","target":"EU","data_files":["customers.csv"],"source":"tiny_data_analysis"}

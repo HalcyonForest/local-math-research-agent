@@ -19,6 +19,7 @@ dependencies = [
   "PyYAML>=6.0",
   "sympy>=1.13",
   "numpy>=1.26",
+  "pandas>=2.2",
   "matplotlib>=3.8",
   "tqdm>=4.66",
 ]

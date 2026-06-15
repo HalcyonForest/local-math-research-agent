@@ -37,6 +37,18 @@ class FakeModelAdapter:
                 "required_context_artifact_ids": [],
                 "new_constraints_for_solver": "Repair the arithmetic."
             }))
+        if "what is the total revenue in orders.csv" in lower and "python_code" in lower:
+            return ModelResponse(content=json.dumps({"python_code": "import pandas as pd\norders = pd.read_csv('orders.csv')\nprint('Final answer:', int(orders['revenue'].sum()))"}))
+        if "which customer segment has the higher average spend" in lower and "python_code" in lower:
+            return ModelResponse(content=json.dumps({"python_code": "import pandas as pd\ncustomers = pd.read_csv('customers.csv')\nanswer = customers.groupby('segment')['spend'].mean().idxmax()\nprint('Final answer:', answer)"}))
+        if "which region has the larger number of customers" in lower and "python_code" in lower:
+            return ModelResponse(content=json.dumps({"python_code": "import pandas as pd\ncustomers = pd.read_csv('customers.csv')\nanswer = customers.groupby('region').size().idxmax()\nprint('Final answer:', answer)"}))
+        if "what is the total revenue in orders.csv" in lower:
+            return ModelResponse(content="Final answer: 840")
+        if "which customer segment has the higher average spend" in lower:
+            return ModelResponse(content="Final answer: enterprise")
+        if "which region has the larger number of customers" in lower:
+            return ModelResponse(content="Final answer: EU")
         if "x^2 - 5*x + 6" in lower:
             return ModelResponse(content="Reasoning: The roots are 2 and 3.\nFinal answer: 2")
         return ModelResponse(content="Reasoning: direct arithmetic.\nFinal answer: 4")

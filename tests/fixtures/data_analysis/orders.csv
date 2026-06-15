@@ -1,0 +1,7 @@
+order_id,customer_id,product,revenue
+101,1,A,100
+102,1,B,80
+103,2,A,40
+104,3,C,250
+105,4,B,70
+106,5,C,300

@@ -1,0 +1,6 @@
+customer_id,segment,region,spend
+1,enterprise,EU,120
+2,self_serve,US,30
+3,enterprise,US,200
+4,self_serve,EU,50
+5,enterprise,EU,180

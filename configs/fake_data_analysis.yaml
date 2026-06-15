@@ -1,0 +1,12 @@
+model_backend: fake
+model_name: scripted-fake
+temperature: 0.0
+max_tokens: 1024
+benchmark_type: data_analysis
+dataset_path: tests/fixtures/data_analysis/tasks.jsonl
+split: fixture_data_3
+max_examples: 3
+max_llm_calls_per_problem: 2
+max_runtime_sec_per_problem: 10
+output_dir: runs/fake_data_analysis
+random_seed: 7

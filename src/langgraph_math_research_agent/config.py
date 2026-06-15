@@ -48,6 +48,7 @@ class HarnessConfig:
     enable_verifier_gates: bool = True
     output_dir: str = "runs/fake"
     random_seed: int | None = 7
+    benchmark_type: str = "math"
     extra: dict[str, Any] = field(default_factory=dict)
 
 

@@ -141,7 +141,8 @@ def write_run_report(run_dir: str | Path, combined_metrics: dict, model_name: st
     csv_path = run / "ablation_table.csv"
     if rows:
         with csv_path.open("w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            fieldnames = sorted({key for row in rows for key in row})
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
             writer.writerows(rows)
     md = ["# Ablation Report", "", f"Model: `{model_name}`", f"Dataset size: `{dataset_size}`", "", "| mode | accuracy | verified_accuracy | avg_llm_calls | avg_tool_calls |", "|---|---:|---:|---:|---:|"]

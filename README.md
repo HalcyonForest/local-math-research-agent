@@ -1,16 +1,21 @@
 # Local Math Research Agent
 
 Local-first LangGraph/LangChain research harness for testing whether an external
-stateful runtime can make small local LLMs better at MATH-style reasoning.
+stateful runtime can make small local LLMs better at MATH-style reasoning and
+data-analysis workflows.
 
 The project wraps Qwen models served by Ollama with deterministic Python/SymPy
-tools, verifier gates, candidate memory, strategy-card retrieval, adaptive
-tool/strategy routing, pattern-discovery artifacts, and target-leak-safe
-ablation reports.
+tools, Python/pandas data-analysis tools, verifier gates, candidate memory,
+strategy-card retrieval, adaptive tool/strategy routing, pattern-discovery
+artifacts, and target-leak-safe ablation reports.
 
 > Core idea: keep the model small and local, then measure what the runtime adds:
 > tools, verification, strategy retrieval, routing, artifacts, and evidence-based
 > candidate selection.
+
+MATH500 is the first measurable sandbox. A lightweight DAEval-style
+CSV/data-analysis adapter is included as the second benchmark family for
+research-agent workflows.
 
 ## Current Result
 
@@ -90,6 +95,7 @@ Key runtime components:
 | Strategy cards | Structured research paradigms and olympiad techniques stored as YAML |
 | Adaptive router | Skips strategy context when tools already solved; injects compact strategies for non-toolable cases |
 | Pattern artifacts | Small-case, modular, parity, difference-table, and counterexample artifacts |
+| Data-analysis artifacts | Dataset schema, column stats, executed analysis code, result evidence |
 | Reports | JSONL predictions/traces, metrics tables, per-run audits, and plots |
 
 ## Repository Layout
@@ -101,6 +107,7 @@ src/langgraph_math_research_agent/
   verification/   answer extraction, equivalence checks, evidence tiers
   memory/         artifacts, hypotheses, strategy cards, pattern artifacts
   patterns/       small-case, modular, parity, table, counterexample tools
+  data_analysis/  CSV/data-analysis benchmark adapter and runtime
   evaluation/     ablations, metrics, reports, dataset loading
   models/         fake, Ollama, OpenAI-compatible adapters
 data/
@@ -146,6 +153,15 @@ Quick smoke test with the deterministic fake model:
   --output runs/fake_smoke
 ```
 
+Data-analysis smoke test:
+
+```bash
+.venv/bin/langgraph-math-agent ablate \
+  --config configs/fake_data_analysis.yaml \
+  --modes data_strong_prompt,data_python_tool,data_research_runtime \
+  --output runs/fake_data_analysis
+```
+
 Small local sanity run:
 
 ```bash
@@ -183,6 +199,14 @@ caffeinate -dimsu .venv/bin/langgraph-math-agent ablate \
 | `adaptive_tools_or_strategy_or_pattern` | Yes | Routed | Routed | Full fast adaptive system |
 | `random_strategy_cards` / `wrong_domain_strategy_cards` | Configurable | Control | No | Retrieval relevance controls |
 
+Data-analysis modes:
+
+| Mode | Code execution | Research artifacts | Intended comparison |
+|---|---:|---:|---|
+| `data_strong_prompt` | No | Dataset schema/stats context | Prompt-only data baseline |
+| `data_python_tool` | Yes | Dataset schema/stats + executed code | Code-execution baseline |
+| `data_research_runtime` | Yes | Schema/stats + generic research skills + evidence report | Research-agent data runtime |
+
 ## Output Artifacts
 
 Each run writes:
@@ -210,6 +234,7 @@ The important fields include:
 - pattern artifact counts and kinds;
 - evidence tier and verifier status;
 - selected candidate reason.
+- for data tasks: CSV schema/stats artifacts, generated analysis code, execution result, evidence report.
 
 ## Target-Leak Policy
 
