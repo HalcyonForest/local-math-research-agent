@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "langgraph-math-research-agent"
 version = "0.1.0"
-description = "Local-first LangGraph/LangChain Math Research Agent Harness for small Qwen models."
+description = "Local-first AI agent research harness for abstract reasoning and data-analysis benchmarks."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -25,9 +25,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/HalcyonForest/local-math-research-agent"
-Repository = "https://github.com/HalcyonForest/local-math-research-agent"
-Issues = "https://github.com/HalcyonForest/local-math-research-agent/issues"
+Homepage = "https://github.com/HalcyonForest/ai_agent_abstract_research_harness"
+Repository = "https://github.com/HalcyonForest/ai_agent_abstract_research_harness"
+Issues = "https://github.com/HalcyonForest/ai_agent_abstract_research_harness/issues"
 
 [project.optional-dependencies]
 test = ["pytest>=8.2"]

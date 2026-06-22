@@ -1,88 +1,101 @@
-# Local Research-Agent Harness
+# AI Agent Abstract Research Harness
 
-I built this project to answer a practical agent-engineering question:
+Я сделал этот проект вокруг одного практического вопроса из agent engineering:
 
-> When a small local model fails at hard reasoning or data analysis, which parts
-> of an agent scaffold actually help, and which parts are just impressive-looking
-> prompt machinery?
+> Когда маленькая локальная модель плохо решает сложные задачи, какие части
+> агентного scaffold реально помогают, а какие просто выглядят умно в README?
 
-The result is a local-first evaluation and runtime harness for testing agent
-scaffolds on MATH-style reasoning and CSV/data-analysis benchmarks. It runs
-Qwen models through controlled benchmark lanes with Python, SymPy, pandas,
-routing, candidate portfolios, beam candidates, verification gates, evidence
-selection, run manifests, traces, and failure-mode reports.
+Итог: локальный eval/runtime harness для проверки агентных scaffold-ов на
+абстрактном reasoning и data-analysis задачах. Он гоняет Qwen-модели через
+контролируемые benchmark lanes с Python, SymPy, pandas, routing, candidate
+portfolios, beam candidates, verifier gates, evidence selection, run manifests,
+traces и failure-mode reports.
 
-This is not a leaderboard project. The goal is to make agent behavior
-measurable, inspectable, reproducible, and hard to fool.
+Это не leaderboard-проект и не попытка заявить SOTA. Цель другая: сделать
+поведение агента измеримым, воспроизводимым, проверяемым и трудным для
+самообмана.
 
-## 60-Second Story
+## История За 60 Секунд
 
-I started from a prompt-only local model baseline, then built the runtime pieces
-needed to turn "the model gave an answer" into an auditable agent execution:
-tool routing, generated code execution, candidate memory, independent
-verification, evidence-based selection, trace logging, and controlled ablations.
+Я начал с честного prompt-only baseline на маленькой локальной модели, а потом
+построил runtime-слой, который превращает "модель дала ответ" в полноценное
+аудируемое agent execution:
 
-On MATH-style tasks, this moved Qwen3.5-4B from 15.8% to 27.6% by combining
-Python/SymPy execution with adaptive routing. On DataBench-style CSV tasks, I
-built a research runtime that inspects schemas, executes pandas, verifies
-answers, tracks evidence, and audits false agreement between candidate lanes.
+- routing между прямым ответом, tool-use и strategy context;
+- генерация и запуск Python/SymPy/pandas кода;
+- candidate memory и hypothesis ledger;
+- independent verification;
+- evidence-based answer selection;
+- trace logging;
+- controlled ablations;
+- target-leak checks;
+- отчеты по ошибкам и негативным экспериментам.
 
-The main engineering lesson was not "add more agents." It was that agent
-systems need measurement discipline: fixed subsets, target-leak controls,
-manifested runs, trace inspection, negative results, and stop rules. Several
-ideas that sounded good failed under ablation, and I kept those failures because
-they make the project more useful and more honest.
+На MATH-style задачах Qwen3.5-4B вырос с 15.8% до 27.6% за счет комбинации
+Python/SymPy tools и adaptive routing. На DataBench-style CSV задачах я построил
+data research runtime, который читает schema/stats, пишет pandas-код, проверяет
+ответ независимым запросом, хранит evidence и аудирует ложное согласие между
+несколькими candidate lanes.
 
-## Why This Is Agent Engineering
+Главный инженерный вывод: "добавить еще агентов" само по себе почти ничего не
+значит. Нужны фиксированные subsets, run manifests, target-leak discipline,
+trace inspection, stop rules и готовность честно выкидывать идеи, которые под
+ablation не работают.
 
-This is more than attaching Python to a model. Python/SymPy/pandas are the
-execution substrate; the agent engineering is the control layer around them:
+## Почему Это Agent Engineering, А Не Просто Python Вокруг Модели
 
-- deciding when a task should use tools, strategies, portfolios, or beam
+Python/SymPy/pandas здесь являются execution substrate. Сам agent engineering
+лежит уровнем выше:
+
+- runtime решает, когда использовать tools, strategy context, portfolio или beam
   candidates;
-- converting model outputs into executable, scored, replayable artifacts;
-- separating answer generation from verification and final selection;
-- detecting when multiple "independent" lanes agree for the wrong reason;
-- preventing target leakage and stale-result reuse;
-- making every scaffold change compete against a baseline before it becomes a
-  claim.
+- ответы модели превращаются в executable, scored, replayable artifacts;
+- generation, verification и final selection разделены;
+- несколько candidate lanes могут спорить или подтверждать друг друга;
+- evidence selector выбирает не самый красивый текст, а наиболее поддержанный
+  executed evidence answer;
+- risk audit ловит ситуации, где "независимые" ветки согласились по одной и той
+  же неправильной причине;
+- каждый scaffold change сравнивается с baseline на одном и том же subset.
 
-The project is designed to show the full quality loop: build a scaffold, run an
-ablation, inspect traces, find regressions, reject weak ideas, and package the
-result so another engineer can reproduce it.
+То есть проект не про то, что модель умеет вызвать Python. Проект про полный
+quality loop вокруг агента: построить scaffold, прогнать ablation, посмотреть
+traces, найти regressions, отвергнуть слабую идею и оставить воспроизводимый
+результат.
 
 ## Headline Results
 
 | Benchmark | Model | Baseline | Best measured mode | Result | Interpretation |
 |---|---|---:|---:|---:|---|
-| MATH500-style | Qwen3.5-4B via Ollama | `strong_prompt` 15.8% | `adaptive_tools_or_minimal_strategy` 27.6% | +11.8pp | Tool execution plus adaptive routing produced the main gain. |
-| DataBench dev250 | Qwen3.5-4B via Ollama | `portfolio_v2_beam_v1` 83.6% | `portfolio_v2_beam_v1_multisupport_audit_v1_1` 84.0% | +0.4pp | Not statistically meaningful as an aggregate lift; useful as a false-consensus case study. |
+| MATH500-style | Qwen3.5-4B via Ollama | `strong_prompt` 15.8% | `adaptive_tools_or_minimal_strategy` 27.6% | +11.8pp | Основной прирост дали tool execution и adaptive routing. |
+| DataBench dev250 | Qwen3.5-4B via Ollama | `portfolio_v2_beam_v1` 83.6% | `portfolio_v2_beam_v1_multisupport_audit_v1_1` 84.0% | +0.4pp | Не статистический breakthrough; полезный false-consensus case study. |
 
-The DataBench audit result fixed one concrete wrong `multi_support` answer with
-zero regressions on dev250. I do not claim it as a broad accuracy breakthrough.
-The stronger finding is that independent candidate lanes can agree on the same
-wrong grounding/query, so agreement is not enough unless the evidence is also
-audited. The +0.4pp DataBench delta is not statistically meaningful as an
-aggregate claim.
+DataBench audit исправил один конкретный wrong `multi_support` answer без
+регрессий на dev250. Я не продаю это как большой aggregate accuracy gain.
+Сильный вывод другой: даже "независимые" candidate lanes могут согласиться на
+одном и том же неправильном grounding/query. Поэтому agreement недостаточно:
+нужно проверять качество evidence.
 
-## What This Project Demonstrates
+## Что Проект Показывает
 
-- Benchmark-driven development instead of prompt anecdotes.
-- Local small-model constraints where weak runtime design is visible.
-- Python/SymPy and pandas tool execution with deterministic scoring.
-- Target-leak-safe ablations and run manifests.
-- Candidate memory, evidence tiers, verification gates, portfolio selection,
-  and beam candidates.
-- Trace-level observability: predictions, code, evidence basis, risk flags, and
-  post-hoc error analysis.
-- Negative results documented rather than hidden.
+- Benchmark-driven development вместо "мне кажется, prompt стал лучше".
+- Local small-model setup, где слабый runtime design сразу виден.
+- Python/SymPy/pandas tool execution с deterministic scoring.
+- Target-leak-safe ablations и run manifests.
+- Candidate memory, evidence tiers, verifier gates, portfolio selection и beam
+  candidates.
+- Trace-level observability: prediction, generated code, execution status,
+  evidence basis, semantic risk flags, audit decisions и latency.
+- Негативные результаты не спрятаны, а задокументированы как часть engineering
+  loop.
 
-In interview terms, this project is meant to demonstrate that I can own the
-engineering loop around agents: not only make an agent do something once, but
-measure whether a scaffold improves behavior, explain why it failed, and keep
-the system reproducible.
+В терминах интервью проект должен показать, что я умею не только "сделать
+агента, который один раз что-то сделал", а провести весь цикл качества: выбрать
+benchmark, построить runtime, измерить scaffold changes, найти failure modes,
+объяснить regressions и упаковать результат так, чтобы другой инженер мог это
+проверить.
 
-Key docs:
+Ключевые документы:
 
 - [Results](docs/results.md)
 - [Failure Modes](docs/failure_modes.md)
@@ -107,46 +120,47 @@ flowchart TD
   answer --> reports["Metrics / Reports / Failure Analysis"]
 ```
 
-The important implementation idea is separation of concerns:
+Ключевая идея архитектуры - разделение ответственности:
 
-- the model proposes analysis code or reasoning;
-- tools execute verifiable substeps;
-- the runtime stores candidates and evidence;
-- selectors choose supported answers;
-- audits mark suspicious agreement;
-- reports decide, post-hoc, whether a scaffold helped.
+- модель предлагает reasoning или analysis code;
+- tools выполняют проверяемые подшаги;
+- runtime сохраняет candidates и evidence;
+- selectors выбирают supported answer;
+- audits помечают подозрительное согласие;
+- reports уже post-hoc решают, помог scaffold или нет.
 
 ## Quick Start
 
-Python 3.11+ is recommended.
+Рекомендуется Python 3.11+.
 
 ```bash
-git clone https://github.com/HalcyonForest/local-math-research-agent.git
-cd local-math-research-agent
+git clone https://github.com/HalcyonForest/ai_agent_abstract_research_harness.git
+cd ai_agent_abstract_research_harness
 
 python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[test]'
 ```
 
-Run tests:
+Запуск тестов:
 
 ```bash
 make test
 ```
 
-Run a deterministic smoke test:
+Детерминированный smoke test:
 
 ```bash
 make smoke
 ```
 
-Render the static trace viewer from the existing DataBench dev250 champion run:
+Сгенерировать static trace viewer по существующему DataBench dev250 champion
+run:
 
 ```bash
 make trace-viewer-dev250
 ```
 
-The generated HTML report is written to:
+HTML-отчет появится здесь:
 
 ```text
 reports/databench_dev250_trace_viewer.html
@@ -154,14 +168,15 @@ reports/databench_dev250_trace_viewer.html
 
 ## Local Model Setup
 
-Install Ollama and pull the local model used for the main results:
+Установить Ollama и скачать локальную модель, на которой получены основные
+результаты:
 
 ```bash
 ollama pull qwen3.5:4b
 ollama serve
 ```
 
-Small MATH run:
+Маленький MATH run:
 
 ```bash
 .venv/bin/langgraph-math-agent ablate \
@@ -173,7 +188,7 @@ Small MATH run:
   --output runs/qwen35_dev50_$(date +%Y%m%d_%H%M%S)
 ```
 
-Small DataBench run:
+Маленький DataBench run:
 
 ```bash
 make eval-databench-25
@@ -186,11 +201,11 @@ MATH modes:
 | Mode | Purpose |
 |---|---|
 | `strong_prompt` | Prompt-only baseline. |
-| `full_tools_no_repair` | Python/SymPy execution without repair. |
-| `strategy_paradigms_minimal` | Compact strategy-card context without tools. |
-| `adaptive_tools_or_minimal_strategy` | Tools for toolable tasks, compact strategy context for non-toolable tasks. |
-| `pattern_runtime_only` | Pattern artifacts in isolation. |
-| `adaptive_tools_or_strategy_or_pattern` | Tools plus strategy/pattern routing. |
+| `full_tools_no_repair` | Python/SymPy execution без repair. |
+| `strategy_paradigms_minimal` | Compact strategy-card context без tools. |
+| `adaptive_tools_or_minimal_strategy` | Tools для toolable tasks, compact strategy context для остальных. |
+| `pattern_runtime_only` | Pattern artifacts отдельно. |
+| `adaptive_tools_or_strategy_or_pattern` | Tools + strategy/pattern routing. |
 
 Data-analysis modes:
 
@@ -199,13 +214,13 @@ Data-analysis modes:
 | `data_strong_prompt` | Prompt-only table QA baseline. |
 | `data_python_tool` | One-shot pandas code execution baseline. |
 | `data_research_runtime` | Schema/stats artifacts, plan, code, independent verification, hypothesis ledger, evidence selector. |
-| `data_research_runtime_portfolio_v2` | Adds guarded alternate candidates and portfolio arbitration. |
-| `data_research_runtime_portfolio_v2_beam_v1` | Adds beam candidates with schema alias canonicalization. |
-| `data_research_runtime_portfolio_v2_beam_v1_multisupport_audit_v1_1` | Current local DataBench champion; audits false multi-support and null-like strong agreement. |
+| `data_research_runtime_portfolio_v2` | Добавляет guarded alternate candidates и portfolio arbitration. |
+| `data_research_runtime_portfolio_v2_beam_v1` | Добавляет beam candidates с schema alias canonicalization. |
+| `data_research_runtime_portfolio_v2_beam_v1_multisupport_audit_v1_1` | Текущий локальный DataBench champion; аудирует false multi-support и null-like strong agreement. |
 
 ## Output Artifacts
 
-Each ablation writes:
+Каждый ablation пишет:
 
 ```text
 runs/<run_name>/
@@ -220,18 +235,17 @@ runs/<run_name>/
     summary.md
 ```
 
-The important fields include final answer, target answer, correctness, tool
-calls, generated code, execution status, candidate evidence, selected evidence
-basis, evidence tier, semantic risk flags, portfolio/beam/audit decisions, and
-latency.
+Важные поля: final answer, target answer, correctness, tool calls, generated
+code, execution status, candidate evidence, selected evidence basis, evidence
+tier, semantic risk flags, portfolio/beam/audit decisions и latency.
 
-Generate a comparison report from existing dev250 predictions:
+Сгенерировать comparison report из существующих dev250 predictions:
 
 ```bash
 make compare-databench-dev250
 ```
 
-Generate a trace viewer directly:
+Сгенерировать trace viewer напрямую:
 
 ```bash
 .venv/bin/python scripts/render_data_trace_viewer.py \
@@ -242,10 +256,10 @@ Generate a trace viewer directly:
 
 ## Target-Leak Policy
 
-The runtime must not use dataset targets for solving, routing, verification,
-repair, strategy selection, pattern discovery, or finalization.
+Runtime не должен использовать dataset targets для solving, routing,
+verification, repair, strategy selection, pattern discovery или finalization.
 
-Targets are allowed only after execution for:
+Targets разрешены только после execution для:
 
 - post-hoc scoring;
 - normalized target reporting;
@@ -253,7 +267,7 @@ Targets are allowed only after execution for:
 - comparison reports;
 - failure analysis.
 
-Useful static check:
+Полезная статическая проверка:
 
 ```bash
 rg -n "target_answer|normalized_target|canonical_target|oracle|score_prediction|verify_candidate\\(" \
@@ -264,28 +278,32 @@ rg -n "target_answer|normalized_target|canonical_target|oracle|score_prediction|
   src/langgraph_math_research_agent/data_analysis
 ```
 
-## What Did Not Work
+## Что Не Сработало
 
-Several plausible scaffold ideas were tested and rejected or paused:
+Несколько правдоподобных scaffold-идей были протестированы и отклонены или
+заморожены:
 
-- broad step-plan prompt injection hurt DataBench accuracy and latency;
-- beam v4 tied beam v1 on dev500 but was slower;
-- compiler-only was useful for diagnostics but unsafe as a blind fallback;
-- playbooks did not beat controls on the first dev20 gate;
-- longer strategy/pattern context did not beat compact adaptive routing on MATH.
+- широкий step-plan prompt injection ухудшил DataBench accuracy и latency;
+- beam v4 на dev500 tied beam v1, но был медленнее;
+- compiler-only оказался полезным для diagnostics, но unsafe как blind fallback;
+- playbooks не побили random/wrong-domain controls на первом dev20 gate;
+- длинный strategy/pattern context не побил compact adaptive routing на MATH.
 
-These are part of the project, not footnotes: the harness is designed to find
-and reject weak scaffolds before they become claims.
+Это не скрытые неудачи, а часть проекта. Harness нужен именно для того, чтобы
+находить и отвергать слабые scaffold-идеи до того, как они превращаются в
+публичные claims.
 
 ## Current Stop Rule
 
-DataBench micro-optimization is no longer the main work. A new accuracy module
-is only worth adding if it has a predeclared failure slice and one of:
+DataBench micro-optimization больше не является главной работой. Новый accuracy
+module имеет смысл добавлять только если у него есть заранее объявленный failure
+slice и одно из условий:
 
-- at least +1.5 to +2.0pp on a large same-subset comparison;
-- at least five true fixes with low or zero regressions in the targeted slice;
-- same accuracy with meaningfully lower latency/tool calls;
-- a new benchmark capability that MATH/DataBench do not test.
+- +1.5pp to +2.0pp на большом same-subset comparison;
+- минимум пять true fixes с низким или нулевым числом regressions в targeted
+  slice;
+- та же accuracy, но заметно ниже latency/tool calls;
+- новый benchmark capability, который MATH/DataBench не тестируют.
 
 ## License
 

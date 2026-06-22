@@ -36,5 +36,6 @@ def test_readme_links_public_docs_and_avoids_overclaiming() -> None:
     assert "[Failure Modes](docs/failure_modes.md)" in readme
     assert "[Reproducibility](docs/reproducibility.md)" in readme
     assert "[Interview Story](docs/interview_story.md)" in readme
-    assert "not statistically meaningful" in readme
+    assert "Не статистический breakthrough" in readme
+    assert "не продаю это как большой aggregate accuracy gain" in readme
     assert "make trace-viewer-dev250" in readme
