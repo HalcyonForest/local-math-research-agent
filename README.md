@@ -1,14 +1,55 @@
 # Local Research-Agent Harness
 
-Local-first evaluation and runtime harness for testing whether agent scaffolds
-actually improve small local models on reasoning and data-analysis tasks.
+I built this project to answer a practical agent-engineering question:
 
-The project runs Qwen models through controlled benchmark lanes with Python,
-SymPy, pandas, routing, candidate portfolios, beam candidates, verification
-gates, evidence selection, run manifests, traces, and failure-mode reports.
+> When a small local model fails at hard reasoning or data analysis, which parts
+> of an agent scaffold actually help, and which parts are just impressive-looking
+> prompt machinery?
+
+The result is a local-first evaluation and runtime harness for testing agent
+scaffolds on MATH-style reasoning and CSV/data-analysis benchmarks. It runs
+Qwen models through controlled benchmark lanes with Python, SymPy, pandas,
+routing, candidate portfolios, beam candidates, verification gates, evidence
+selection, run manifests, traces, and failure-mode reports.
 
 This is not a leaderboard project. The goal is to make agent behavior
 measurable, inspectable, reproducible, and hard to fool.
+
+## 60-Second Story
+
+I started from a prompt-only local model baseline, then built the runtime pieces
+needed to turn "the model gave an answer" into an auditable agent execution:
+tool routing, generated code execution, candidate memory, independent
+verification, evidence-based selection, trace logging, and controlled ablations.
+
+On MATH-style tasks, this moved Qwen3.5-4B from 15.8% to 27.6% by combining
+Python/SymPy execution with adaptive routing. On DataBench-style CSV tasks, I
+built a research runtime that inspects schemas, executes pandas, verifies
+answers, tracks evidence, and audits false agreement between candidate lanes.
+
+The main engineering lesson was not "add more agents." It was that agent
+systems need measurement discipline: fixed subsets, target-leak controls,
+manifested runs, trace inspection, negative results, and stop rules. Several
+ideas that sounded good failed under ablation, and I kept those failures because
+they make the project more useful and more honest.
+
+## Why This Is Agent Engineering
+
+This is more than attaching Python to a model. Python/SymPy/pandas are the
+execution substrate; the agent engineering is the control layer around them:
+
+- deciding when a task should use tools, strategies, portfolios, or beam
+  candidates;
+- converting model outputs into executable, scored, replayable artifacts;
+- separating answer generation from verification and final selection;
+- detecting when multiple "independent" lanes agree for the wrong reason;
+- preventing target leakage and stale-result reuse;
+- making every scaffold change compete against a baseline before it becomes a
+  claim.
+
+The project is designed to show the full quality loop: build a scaffold, run an
+ablation, inspect traces, find regressions, reject weak ideas, and package the
+result so another engineer can reproduce it.
 
 ## Headline Results
 
@@ -35,6 +76,11 @@ aggregate claim.
 - Trace-level observability: predictions, code, evidence basis, risk flags, and
   post-hoc error analysis.
 - Negative results documented rather than hidden.
+
+In interview terms, this project is meant to demonstrate that I can own the
+engineering loop around agents: not only make an agent do something once, but
+measure whether a scaffold improves behavior, explain why it failed, and keep
+the system reproducible.
 
 Key docs:
 
