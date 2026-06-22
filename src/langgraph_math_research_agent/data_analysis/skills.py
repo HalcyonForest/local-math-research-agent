@@ -42,6 +42,11 @@ DATA_RESEARCH_SKILLS = [
         "name": "Verify with independent query",
         "procedure": "Recompute the final answer a second way before returning it.",
     },
+    {
+        "skill_id": "validate_units_and_denominators",
+        "name": "Validate units and denominators",
+        "procedure": "For rates, percentages, and averages, name the denominator and verify the output scale.",
+    },
 ]
 
 
@@ -50,4 +55,3 @@ def data_skill_context() -> str:
     for skill in DATA_RESEARCH_SKILLS:
         lines.append(f"- {skill['skill_id']}: {skill['procedure']}")
     return "\n".join(lines)
-

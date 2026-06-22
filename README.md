@@ -1,123 +1,76 @@
-# Local Math Research Agent
+# Local Research-Agent Harness
 
-Local-first LangGraph/LangChain research harness for testing whether an external
-stateful runtime can make small local LLMs better at MATH-style reasoning and
-data-analysis workflows.
+Local-first evaluation and runtime harness for testing whether agent scaffolds
+actually improve small local models on reasoning and data-analysis tasks.
 
-The project wraps Qwen models served by Ollama with deterministic Python/SymPy
-tools, Python/pandas data-analysis tools, verifier gates, candidate memory,
-strategy-card retrieval, adaptive tool/strategy routing, pattern-discovery
-artifacts, and target-leak-safe ablation reports.
+The project runs Qwen models through controlled benchmark lanes with Python,
+SymPy, pandas, routing, candidate portfolios, beam candidates, verification
+gates, evidence selection, run manifests, traces, and failure-mode reports.
 
-> Core idea: keep the model small and local, then measure what the runtime adds:
-> tools, verification, strategy retrieval, routing, artifacts, and evidence-based
-> candidate selection.
+This is not a leaderboard project. The goal is to make agent behavior
+measurable, inspectable, reproducible, and hard to fool.
 
-MATH500 is the first measurable sandbox. A lightweight DAEval-style
-CSV/data-analysis adapter is included as the second benchmark family for
-research-agent workflows.
+## Headline Results
 
-## Current Result
+| Benchmark | Model | Baseline | Best measured mode | Result | Interpretation |
+|---|---|---:|---:|---:|---|
+| MATH500-style | Qwen3.5-4B via Ollama | `strong_prompt` 15.8% | `adaptive_tools_or_minimal_strategy` 27.6% | +11.8pp | Tool execution plus adaptive routing produced the main gain. |
+| DataBench dev250 | Qwen3.5-4B via Ollama | `portfolio_v2_beam_v1` 83.6% | `portfolio_v2_beam_v1_multisupport_audit_v1_1` 84.0% | +0.4pp | Not statistically meaningful as an aggregate lift; useful as a false-consensus case study. |
 
-Latest local run: **Qwen3.5-4B via Ollama on MATH500**.
+The DataBench audit result fixed one concrete wrong `multi_support` answer with
+zero regressions on dev250. I do not claim it as a broad accuracy breakthrough.
+The stronger finding is that independent candidate lanes can agree on the same
+wrong grounding/query, so agreement is not enough unless the evidence is also
+audited. The +0.4pp DataBench delta is not statistically meaningful as an
+aggregate claim.
 
-| Mode | Accuracy | Toolable | Non-toolable | What changed |
-|---|---:|---:|---:|---|
-| `strong_prompt` | 15.8% | 27.4% | 13.1% | Single strong prompt, no tools |
-| `full_tools_no_repair` | 24.2% | 61.1% | 15.6% | Python/SymPy tools + verifier gates |
-| `strategy_paradigms_minimal` | 21.4% | 28.4% | 19.8% | One compact research-paradigm card |
-| `adaptive_tools_or_minimal_strategy` | **27.6%** | **61.1%** | **19.8%** | Tools for toolable tasks, strategies for non-toolable tasks |
-| `pattern_runtime_only` | 18.2% | 30.5% | 15.3% | Pattern artifacts, no tools/strategies |
-| `adaptive_tools_or_strategy_or_pattern` | 27.4% | 61.1% | 19.5% | Tools + minimal strategies + pattern artifacts |
+## What This Project Demonstrates
 
-Main observation:
+- Benchmark-driven development instead of prompt anecdotes.
+- Local small-model constraints where weak runtime design is visible.
+- Python/SymPy and pandas tool execution with deterministic scoring.
+- Target-leak-safe ablations and run manifests.
+- Candidate memory, evidence tiers, verification gates, portfolio selection,
+  and beam candidates.
+- Trace-level observability: predictions, code, evidence basis, risk flags, and
+  post-hoc error analysis.
+- Negative results documented rather than hidden.
 
-- deterministic tools dominate toolable tasks;
-- compact strategy retrieval improves non-toolable tasks for Qwen3.5;
-- adaptive routing composes both effects better than always-on strategy context;
-- pattern discovery v1 is instrumented, but not yet strong enough to beat the
-  strategy-only adaptive route.
+Key docs:
 
-This is an evaluation harness, not a benchmark leaderboard submission. Results
-are local, deterministic-temperature runs and should be re-run on your machine.
-
-## Why This Exists
-
-Small local models often fail hard mathematical problems for different reasons:
-
-- arithmetic or symbolic manipulation mistakes;
-- overlong or malformed final answers;
-- weak ability to choose a problem-solving strategy;
-- no persistent memory of failed attempts;
-- no target-free verifier strong enough to reject unsupported repairs.
-
-This repository tests a pragmatic alternative to "just use a bigger prompt":
-move control flow, tools, memory, retrieval, artifacts, and verification into an
-external LangGraph runtime.
+- [Results](docs/results.md)
+- [Failure Modes](docs/failure_modes.md)
+- [Reproducibility](docs/reproducibility.md)
+- [Interview Story](docs/interview_story.md)
+- [Architecture](docs/architecture.md)
+- [Benchmark Decision Matrix](docs/benchmark_decision_matrix.md)
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-  START --> init["initialize_state_node"]
-  init --> classify["problem_classifier_node"]
-  classify --> adaptive["adaptive_router_node"]
-  adaptive --> pattern_route["pattern_router_node"]
-  pattern_route --> strategy_plan["strategy_orchestrator_node"]
-  strategy_plan --> retrieve["strategy_retriever_node"]
-  retrieve --> strategy_ctx["strategy_context_builder_node"]
-  strategy_ctx --> pattern_run["pattern_discovery_node"]
-  pattern_run --> pattern_ctx["pattern_context_builder_node"]
-  pattern_ctx --> protocol_select["strategy_protocol_selector_node"]
-  protocol_select --> protocol_exec["strategy_protocol_executor_node"]
-  protocol_exec --> context["context_builder_node"]
-  context --> cache["cache_lookup_node"]
-  cache --> solver["solver_node"]
-  solver --> tool_route["tool_router_node"]
-  tool_route -->|tool needed| tool_exec["tool_executor_node"]
-  tool_route -->|no tool| artifacts["artifact_writer_node"]
-  tool_exec --> artifacts
-  artifacts --> hypotheses["hypothesis_registry_node"]
-  hypotheses --> verifier["verifier_node"]
-  verifier --> finalizer["finalizer_node"]
-  finalizer --> report["report_node"]
-  report --> END
+  benchmark["Benchmark Runner<br/>dataset, split, manifest"] --> router["Runtime Router"]
+  router --> tools["Tool Lanes<br/>Python/SymPy/Pandas"]
+  router --> compiler["Compiler / Diagnostic Lane"]
+  router --> beam["Portfolio / Beam Candidates"]
+  tools --> evidence["Evidence Selector"]
+  compiler --> evidence
+  beam --> evidence
+  evidence --> audit["Verifier + Risk Audit"]
+  audit --> answer["Final Answer + Trace"]
+  answer --> reports["Metrics / Reports / Failure Analysis"]
 ```
 
-Key runtime components:
+The important implementation idea is separation of concerns:
 
-| Component | Purpose |
-|---|---|
-| `ResearchState` | Typed graph state with candidates, artifacts, traces, tool calls, verifier results, and routing metadata |
-| Python/SymPy tools | Deterministic execution for arithmetic, algebraic, and symbolic subproblems |
-| Verifier gates | Format checks, numeric equivalence, symbolic equivalence, runtime evidence |
-| Candidate selector | Chooses by deterministic evidence, verifier support, pattern support, and conservative fallbacks |
-| Strategy cards | Structured research paradigms and olympiad techniques stored as YAML |
-| Adaptive router | Skips strategy context when tools already solved; injects compact strategies for non-toolable cases |
-| Pattern artifacts | Small-case, modular, parity, difference-table, and counterexample artifacts |
-| Data-analysis artifacts | Dataset schema, column stats, executed analysis code, result evidence |
-| Reports | JSONL predictions/traces, metrics tables, per-run audits, and plots |
+- the model proposes analysis code or reasoning;
+- tools execute verifiable substeps;
+- the runtime stores candidates and evidence;
+- selectors choose supported answers;
+- audits mark suspicious agreement;
+- reports decide, post-hoc, whether a scaffold helped.
 
-## Repository Layout
-
-```text
-src/langgraph_math_research_agent/
-  graph/          LangGraph nodes, routers, state, strategy/pattern orchestration
-  tools/          Python/SymPy tools and LangChain tool wrappers
-  verification/   answer extraction, equivalence checks, evidence tiers
-  memory/         artifacts, hypotheses, strategy cards, pattern artifacts
-  patterns/       small-case, modular, parity, table, counterexample tools
-  data_analysis/  CSV/data-analysis benchmark adapter and runtime
-  evaluation/     ablations, metrics, reports, dataset loading
-  models/         fake, Ollama, OpenAI-compatible adapters
-data/
-  math500.jsonl   local MATH500-style evaluation file
-  strategies/     structured strategy-card YAML banks
-configs/          fake model, Ollama, and local Qwen configs
-tests/            unit and integration tests
-```
-
-## Install
+## Quick Start
 
 Python 3.11+ is recommended.
 
@@ -129,40 +82,40 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[test]'
 ```
 
-Run the test suite:
+Run tests:
 
 ```bash
-.venv/bin/python -m pytest tests -q
+make test
+```
+
+Run a deterministic smoke test:
+
+```bash
+make smoke
+```
+
+Render the static trace viewer from the existing DataBench dev250 champion run:
+
+```bash
+make trace-viewer-dev250
+```
+
+The generated HTML report is written to:
+
+```text
+reports/databench_dev250_trace_viewer.html
 ```
 
 ## Local Model Setup
 
-Install and run Ollama, then pull a local model:
+Install Ollama and pull the local model used for the main results:
 
 ```bash
 ollama pull qwen3.5:4b
 ollama serve
 ```
 
-Quick smoke test with the deterministic fake model:
-
-```bash
-.venv/bin/langgraph-math-agent ablate \
-  --config configs/fake_model.yaml \
-  --modes strong_prompt,full_tools_no_repair,adaptive_tools_or_minimal_strategy \
-  --output runs/fake_smoke
-```
-
-Data-analysis smoke test:
-
-```bash
-.venv/bin/langgraph-math-agent ablate \
-  --config configs/fake_data_analysis.yaml \
-  --modes data_strong_prompt,data_python_tool,data_research_runtime \
-  --output runs/fake_data_analysis
-```
-
-Small local sanity run:
+Small MATH run:
 
 ```bash
 .venv/bin/langgraph-math-agent ablate \
@@ -171,82 +124,88 @@ Small local sanity run:
   --split dev_50 \
   --max-examples 50 \
   --modes strong_prompt,full_tools_no_repair,adaptive_tools_or_minimal_strategy \
-  --output runs/qwen35_dev50
+  --output runs/qwen35_dev50_$(date +%Y%m%d_%H%M%S)
 ```
 
-Full MATH500-style run:
+Small DataBench run:
 
 ```bash
-caffeinate -dimsu .venv/bin/langgraph-math-agent ablate \
-  --config configs/local_qwen35_4b_fast.yaml \
-  --dataset data/math500.jsonl \
-  --split dev_500 \
-  --max-examples 500 \
-  --modes strong_prompt,full_tools_no_repair,strategy_paradigms_minimal,adaptive_tools_or_minimal_strategy,pattern_runtime_only,adaptive_tools_or_pattern,adaptive_tools_or_strategy_or_pattern,strategy_plus_pattern_no_tools \
-  --output runs/qwen35_math500
+make eval-databench-25
 ```
 
-## Ablation Modes
+## Main Ablation Modes
 
-| Mode | Tools | Strategies | Pattern runtime | Intended comparison |
-|---|---:|---:|---:|---|
-| `strong_prompt` | No | No | No | Prompt-only baseline |
-| `full_tools_no_repair` | Yes | No | No | Deterministic runtime/tool gain |
-| `strategy_paradigms_minimal` | No | 1 compact card | No | Strategy text gain without tools |
-| `adaptive_tools_or_minimal_strategy` | Yes | Routed | No | Main adaptive runtime |
-| `pattern_runtime_only` | No | No | Yes | Pattern artifacts in isolation |
-| `adaptive_tools_or_pattern` | Yes | No | Routed | Tools plus pattern artifacts |
-| `adaptive_tools_or_strategy_or_pattern` | Yes | Routed | Routed | Full fast adaptive system |
-| `random_strategy_cards` / `wrong_domain_strategy_cards` | Configurable | Control | No | Retrieval relevance controls |
+MATH modes:
+
+| Mode | Purpose |
+|---|---|
+| `strong_prompt` | Prompt-only baseline. |
+| `full_tools_no_repair` | Python/SymPy execution without repair. |
+| `strategy_paradigms_minimal` | Compact strategy-card context without tools. |
+| `adaptive_tools_or_minimal_strategy` | Tools for toolable tasks, compact strategy context for non-toolable tasks. |
+| `pattern_runtime_only` | Pattern artifacts in isolation. |
+| `adaptive_tools_or_strategy_or_pattern` | Tools plus strategy/pattern routing. |
 
 Data-analysis modes:
 
-| Mode | Code execution | Research artifacts | Intended comparison |
-|---|---:|---:|---|
-| `data_strong_prompt` | No | Dataset schema/stats context | Prompt-only data baseline |
-| `data_python_tool` | Yes | Dataset schema/stats + executed code | Code-execution baseline |
-| `data_research_runtime` | Yes | Schema/stats + generic research skills + evidence report | Research-agent data runtime |
+| Mode | Purpose |
+|---|---|
+| `data_strong_prompt` | Prompt-only table QA baseline. |
+| `data_python_tool` | One-shot pandas code execution baseline. |
+| `data_research_runtime` | Schema/stats artifacts, plan, code, independent verification, hypothesis ledger, evidence selector. |
+| `data_research_runtime_portfolio_v2` | Adds guarded alternate candidates and portfolio arbitration. |
+| `data_research_runtime_portfolio_v2_beam_v1` | Adds beam candidates with schema alias canonicalization. |
+| `data_research_runtime_portfolio_v2_beam_v1_multisupport_audit_v1_1` | Current local DataBench champion; audits false multi-support and null-like strong agreement. |
 
 ## Output Artifacts
 
-Each run writes:
+Each ablation writes:
 
 ```text
 runs/<run_name>/
+  run_manifest.json
   ablation_table.md
   ablation_table.csv
   report.md
-  strategy_retrieval_audit.md
-  pattern_runtime_audit.md
   <mode>/
     predictions.jsonl
     traces.jsonl
     metrics.json
-    reports/*.md
+    summary.md
 ```
 
-The important fields include:
+The important fields include final answer, target answer, correctness, tool
+calls, generated code, execution status, candidate evidence, selected evidence
+basis, evidence tier, semantic risk flags, portfolio/beam/audit decisions, and
+latency.
 
-- final answer, target answer, correctness;
-- toolable/non-toolable split;
-- selected strategy ids and context size;
-- adaptive route and route reason;
-- pattern artifact counts and kinds;
-- evidence tier and verifier status;
-- selected candidate reason.
-- for data tasks: CSV schema/stats artifacts, generated analysis code, execution result, evidence report.
+Generate a comparison report from existing dev250 predictions:
+
+```bash
+make compare-databench-dev250
+```
+
+Generate a trace viewer directly:
+
+```bash
+.venv/bin/python scripts/render_data_trace_viewer.py \
+  --predictions runs/databench_qwen35_dev250_multisupport_audit_v1_1_20260621_220642/data_research_runtime_portfolio_v2_beam_v1_multisupport_audit_v1_1/predictions.jsonl \
+  --output reports/databench_dev250_trace_viewer.html \
+  --max-rows 250
+```
 
 ## Target-Leak Policy
 
-The graph runtime must not use dataset targets for solving, routing,
-verification, repair, strategy selection, pattern discovery, or finalization.
+The runtime must not use dataset targets for solving, routing, verification,
+repair, strategy selection, pattern discovery, or finalization.
 
-Allowed only after `graph.invoke` in evaluation/reporting:
+Targets are allowed only after execution for:
 
 - post-hoc scoring;
-- normalized target;
-- oracle-equivalence metrics;
-- reports and aggregate accuracy.
+- normalized target reporting;
+- aggregate metrics;
+- comparison reports;
+- failure analysis.
 
 Useful static check:
 
@@ -255,31 +214,32 @@ rg -n "target_answer|normalized_target|canonical_target|oracle|score_prediction|
   src/langgraph_math_research_agent/graph \
   src/langgraph_math_research_agent/memory \
   src/langgraph_math_research_agent/tools \
-  src/langgraph_math_research_agent/patterns
+  src/langgraph_math_research_agent/patterns \
+  src/langgraph_math_research_agent/data_analysis
 ```
 
-## Current Limitations
+## What Did Not Work
 
-- Pattern discovery v1 produces artifacts, but most do not yet become candidate
-  evidence. This is the next major engineering target.
-- Random/wrong-domain strategy controls should be re-run for every new model and
-  prompt-format change before claiming strategy relevance.
-- SymPy verification does not prove arbitrary olympiad reasoning.
-- Geometry and proof-like problems remain weak without a specialized formal or
-  diagrammatic lane.
-- MATH500 is a useful public benchmark slice, but not contamination-proof.
+Several plausible scaffold ideas were tested and rejected or paused:
 
-## Roadmap
+- broad step-plan prompt injection hurt DataBench accuracy and latency;
+- beam v4 tied beam v1 on dev500 but was slower;
+- compiler-only was useful for diagnostics but unsafe as a blind fallback;
+- playbooks did not beat controls on the first dev20 gate;
+- longer strategy/pattern context did not beat compact adaptive routing on MATH.
 
-- Improve pattern-artifact support so artifacts can actually select or reject
-  candidates.
-- Add richer target-free checkers for modular, parity, bounds, and small-case
-  consistency.
-- Add failed-attempt signatures to prevent repeated dead-end branches.
-- Add theorem/identity KB retrieval with leakage flags.
-- Run model sweeps across Qwen2.5, Qwen3.5, Phi, DeepSeek, and other local
-  small reasoning models.
-- Add optional Lean/mathlib side-lane for formally checkable fragments.
+These are part of the project, not footnotes: the harness is designed to find
+and reject weak scaffolds before they become claims.
+
+## Current Stop Rule
+
+DataBench micro-optimization is no longer the main work. A new accuracy module
+is only worth adding if it has a predeclared failure slice and one of:
+
+- at least +1.5 to +2.0pp on a large same-subset comparison;
+- at least five true fixes with low or zero regressions in the targeted slice;
+- same accuracy with meaningfully lower latency/tool calls;
+- a new benchmark capability that MATH/DataBench do not test.
 
 ## License
 

@@ -44,14 +44,16 @@ def load_data_analysis_dataset(path: str | Path, max_examples: int | None = None
             missing = [str(file) for file in data_files if not file.exists()]
             if missing:
                 raise FileNotFoundError(f"data-analysis row {row.get('id')} references missing files: {missing}")
+            target = _first_present(row, ["target", "answer", "gold", "expected_answer", "expected"])
+            metadata = _metadata_from_row(row)
             examples.append(
                 DataAnalysisExample(
                     id=str(row.get("id") or f"data-{len(examples) + 1}"),
                     question=str(question),
-                    target=None if row.get("target", row.get("answer")) is None else str(row.get("target", row.get("answer"))),
+                    target=None if target is None else str(target),
                     data_files=data_files,
                     source=row.get("source"),
-                    metadata={k: v for k, v in row.items() if k not in {"id", "question", "instruction", "problem", "query", "target", "answer", "data_files", "files", "csv_files", "data_file", "source"}},
+                    metadata=metadata,
                 )
             )
             if max_examples and len(examples) >= max_examples:
@@ -68,3 +70,38 @@ def _resolve_manifest(path: Path) -> Path:
             return candidate.resolve()
     raise FileNotFoundError(f"could not find data-analysis manifest at {path}")
 
+
+def _first_present(row: dict[str, Any], keys: list[str]) -> Any:
+    for key in keys:
+        if key in row:
+            return row[key]
+    return None
+
+
+def _metadata_from_row(row: dict[str, Any]) -> dict[str, Any]:
+    reserved = {
+        "id",
+        "question",
+        "instruction",
+        "problem",
+        "query",
+        "target",
+        "answer",
+        "gold",
+        "expected_answer",
+        "expected",
+        "data_files",
+        "files",
+        "csv_files",
+        "data_file",
+        "source",
+        "metadata",
+    }
+    metadata = row.get("metadata")
+    flattened = dict(metadata) if isinstance(metadata, dict) else {}
+    for key, value in row.items():
+        if key not in reserved:
+            flattened[key] = value
+    if isinstance(metadata, dict):
+        flattened["raw_metadata"] = dict(metadata)
+    return flattened

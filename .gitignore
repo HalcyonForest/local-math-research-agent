@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 .pytest_cache/
+.cache/
 *.pyc
 *.egg-info/
 .DS_Store
@@ -11,6 +12,8 @@ dist/
 htmlcov/
 .coverage
 runs/
+data/databench_subsets/
+data/databench_subset_dev20/
 data/*_raw.jsonl
 examples/traces/*
 examples/reports/*

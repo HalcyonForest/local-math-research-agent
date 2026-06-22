@@ -38,6 +38,9 @@ langgraph-math-agent = "langgraph_math_research_agent.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"langgraph_math_research_agent.data_analysis" = ["playbooks/*.md"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]

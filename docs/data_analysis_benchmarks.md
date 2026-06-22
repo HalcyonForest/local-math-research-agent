@@ -10,10 +10,13 @@ goal is to make the math runtime extensible to data-driven research tasks:
 question + CSV files
   -> dataset schema artifacts
   -> column statistics artifacts
-  -> optional research skill context
+  -> analysis plan artifact
   -> generated Python/pandas analysis code
+  -> independent verification code
   -> executed result
+  -> hypothesis ledger
   -> evidence report
+  -> evidence-based candidate selection
   -> closed-form answer scoring
 ```
 
@@ -40,10 +43,29 @@ The adapter expects a JSONL manifest:
 Supported aliases:
 
 - `question`, `instruction`, `problem`, or `query`;
-- `target` or `answer`;
+- `target`, `answer`, `gold`, `expected`, or `expected_answer`;
 - `data_files`, `files`, `csv_files`, or `data_file`.
 
 Paths are resolved relative to the manifest file.
+
+## Preparing a Local Subset
+
+Use a small local subset first. The helper script normalizes an existing local
+manifest into this repository's `tasks.jsonl` contract and optionally copies CSV
+files into the output directory:
+
+```bash
+.venv/bin/python scripts/prepare_data_benchmark_subset.py \
+  --input /path/to/source_manifest_or_dir \
+  --output-dir data/data_benchmark_subset \
+  --source daeval_or_infiagent_dabench \
+  --max-examples 50 \
+  --copy-files
+```
+
+The script does not download benchmark data. It validates local file references,
+writes `tasks.jsonl`, and creates a small README documenting source and task
+count.
 
 ## Modes
 
@@ -51,7 +73,17 @@ Paths are resolved relative to the manifest file.
 |---|---|
 | `data_strong_prompt` | Gives the model compact schema/stats/sample context and asks for one final answer. |
 | `data_python_tool` | Asks the model to write Python code, executes it, and scores the printed answer. |
-| `data_research_runtime` | Adds generic research skills and evidence reporting on top of executed analysis code. |
+| `data_research_runtime` | Builds an analysis plan, executes primary pandas code, runs independent verification code when available, records a hypothesis ledger, and selects the final answer by evidence. |
+
+`data_research_runtime` is intentionally not just a longer prompt. Its reports
+separate:
+
+- analysis plan rate;
+- independent verification rate;
+- verification pass rate;
+- hypothesis ledger rate;
+- evidence selection rate;
+- evidence-supported answer rate.
 
 ## Smoke Run
 
@@ -69,6 +101,7 @@ Prepare a small local subset as a JSONL manifest with CSV paths, then run:
 ```bash
 .venv/bin/langgraph-math-agent ablate \
   --config configs/local_qwen35_4b_fast.yaml \
+  --benchmark-type data_analysis \
   --dataset /path/to/daeval_subset/tasks.jsonl \
   --max-examples 20 \
   --modes data_strong_prompt,data_python_tool,data_research_runtime \
@@ -78,4 +111,3 @@ Prepare a small local subset as a JSONL manifest with CSV paths, then run:
 Start with 20-50 tasks. The point is to compare runtime behavior, code
 execution success, evidence support, and latency before attempting a larger
 benchmark run.
-

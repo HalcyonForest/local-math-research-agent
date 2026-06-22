@@ -1,0 +1,66 @@
+benchmarks:
+  gaia:
+    status: candidate
+    capability:
+      - research
+      - tool_use
+      - multi_step_reasoning
+      - source_grounding
+    adapter_status: not_implemented
+    contamination_risk: medium_high
+    notes: "General assistant benchmark; use only with clear tool and web-access policy."
+
+  swe_bench:
+    status: candidate
+    capability:
+      - software_engineering
+      - repo_understanding
+      - debugging
+      - patch_generation
+    adapter_status: not_implemented
+    contamination_risk: medium_high
+    notes: "Real-world GitHub issue resolution; requires careful repo-state and solution-leakage controls."
+
+  mle_bench:
+    status: candidate
+    capability:
+      - data_analysis
+      - ml_engineering
+      - experiment_design
+      - modeling
+    adapter_status: not_implemented
+    contamination_risk: medium_high
+    notes: "Kaggle-style ML engineering benchmark; requires strict split and contamination controls."
+
+  arc_agi:
+    status: candidate
+    capability:
+      - abstract_reasoning
+      - skill_acquisition
+      - generalization
+    adapter_status: not_implemented
+    contamination_risk: medium
+    notes: "Abstract reasoning benchmark; useful for branch search, small-case reasoning, and program synthesis approaches."
+
+  custom_reasoning:
+    status: planned
+    capability:
+      - abstract_reasoning
+      - math
+      - logic
+      - algorithmic_problem_solving
+    adapter_status: not_implemented
+    contamination_risk: low
+    notes: "Private/local tasks for cheap ablations and contamination-controlled reasoning tests."
+
+  custom_data_analysis:
+    status: planned
+    capability:
+      - eda
+      - leakage_detection
+      - validation_design
+      - metric_selection
+      - modeling
+    adapter_status: not_implemented
+    contamination_risk: low
+    notes: "Private/local data tasks for leakage and analysis workflow evaluation."

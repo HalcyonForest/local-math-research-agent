@@ -18,6 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run")
     run.add_argument("--config", default="configs/fake_model.yaml")
     run.add_argument("--dataset")
+    run.add_argument("--benchmark-type", choices=["math", "data_analysis"])
     run.add_argument("--split")
     run.add_argument("--mode", choices=MODES, default="full_langgraph_harness")
     run.add_argument("--output")
@@ -26,6 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     ablate = sub.add_parser("ablate")
     ablate.add_argument("--config", default="configs/fake_model.yaml")
     ablate.add_argument("--dataset")
+    ablate.add_argument("--benchmark-type", choices=["math", "data_analysis"])
     ablate.add_argument("--split")
     ablate.add_argument("--modes", default=",".join(CORE_MODES))
     ablate.add_argument("--output")
@@ -43,14 +45,32 @@ def main(argv: list[str] | None = None) -> int:
         print(metrics)
         return 0
     if args.command == "run":
-        cfg = load_config(args.config, {"dataset_path": args.dataset, "split": args.split, "max_examples": args.max_examples, "output_dir": args.output})
+        cfg = load_config(
+            args.config,
+            {
+                "dataset_path": args.dataset,
+                "benchmark_type": args.benchmark_type,
+                "split": args.split,
+                "max_examples": args.max_examples,
+                "output_dir": args.output,
+            },
+        )
         model = create_model(cfg)
         metrics = run_mode(args.mode, model, cfg, args.output or cfg.output_dir)
         print(metrics)
         return 0
     if args.command == "ablate":
         modes = [m.strip() for m in args.modes.split(",") if m.strip()]
-        cfg = load_config(args.config, {"dataset_path": args.dataset, "split": args.split, "max_examples": args.max_examples, "output_dir": args.output})
+        cfg = load_config(
+            args.config,
+            {
+                "dataset_path": args.dataset,
+                "benchmark_type": args.benchmark_type,
+                "split": args.split,
+                "max_examples": args.max_examples,
+                "output_dir": args.output,
+            },
+        )
         model = create_model(cfg)
         metrics = run_ablation(model, cfg, modes, args.output or cfg.output_dir)
         print(metrics)
