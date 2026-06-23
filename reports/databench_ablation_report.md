@@ -2,15 +2,28 @@
 
 Model: `qwen3.5:4b` via Ollama. Benchmark: DataBench-style closed-form CSV QA.
 
-## Baseline Progression
+## DataBench200 Baseline Progression
 
-Clean progression run on dev50:
+Clean progression run on the same 200-task local DataBench-style CSV-QA subset:
 
-| Mode | Accuracy | Code success | Evidence-supported rate | Avg latency |
-|---|---:|---:|---:|---:|
-| `data_strong_prompt` | 32.0% | 0.0% | 0.0% | 6.84s |
-| `data_python_tool` | 70.0% | 94.0% | 90.0% | 15.25s |
-| `data_research_runtime` | 72.0% | 94.0% | 96.0% | 28.94s |
+| Stage | Mode | Accuracy | Correct | Format pass | Code success | Evidence-supported rate | Avg latency |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Raw model with data summary | `data_raw_with_data` | 0.0% | 0/200 | 18.0% | 0.0% | 0.0% | 19.80s |
+| Strong prompt with data summary | `data_strong_prompt` | 36.0% | 72/200 | 100.0% | 0.0% | 0.0% | 9.87s |
+| + pandas execution | `data_python_tool` | 66.5% | 133/200 | 84.0% | 84.5% | 83.0% | 18.00s |
+| + self-validation / research runtime | `data_research_runtime` | 72.5% | 145/200 | 93.5% | 90.0% | 92.0% | 32.20s |
+| + portfolio / beam candidates | `data_research_runtime_portfolio_v2_beam_v1` | 82.5% | 165/200 | 98.0% | 90.0% | 98.0% | 46.15s |
+| + false-consensus audit | `data_research_runtime_portfolio_v2_beam_v1_multisupport_audit_v1_1` | 83.0% | 166/200 | 98.0% | 90.5% | 98.0% | 46.40s |
+
+Interpretation:
+
+- Schema/sample/stats without a strong answer contract or tools did not produce
+  accepted answers.
+- The largest gain came from local pandas execution.
+- Research runtime added verification and evidence structure.
+- Portfolio/beam produced the largest scaffold gain after tools.
+- The false-consensus audit added only one task on this subset but improved
+  trace-level diagnosis of wrong strong-support answers.
 
 ## Champion Comparison
 
@@ -60,9 +73,10 @@ it has a predeclared failure slice and one of:
 
 Safe claim:
 
-> The DataBench lane demonstrates reproducible evaluation, pandas tool
-> execution, evidence selection, portfolio/beam candidates, trace analysis, and
-> a concrete false-consensus verification failure mode.
+> On a 200-task local DataBench CSV-QA subset, the harness improved Qwen3.5-4B
+> from 0.0% in a raw-with-data baseline and 36.0% in a strong-prompt baseline to
+> 83.0% with pandas execution, research-runtime verification, portfolio/beam
+> candidate selection, and false-consensus audit.
 
 Unsafe claim:
 

@@ -14,6 +14,8 @@ def test_fake_data_analysis_ablation_writes_outputs(tmp_path):
         {"output_dir": str(tmp_path), "max_examples": 3, "disable_data_mode_cache": True},
     )
     modes = [
+        "data_bare",
+        "data_raw_with_data",
         "data_strong_prompt",
         "data_python_tool",
         "data_research_runtime",
@@ -43,6 +45,10 @@ def test_fake_data_analysis_ablation_writes_outputs(tmp_path):
     ]
     metrics = run_ablation(create_model(cfg), cfg, modes, tmp_path)
     assert set(modes).issubset(metrics)
+    assert metrics["data_bare"]["avg_tool_calls"] == 0.0
+    assert metrics["data_bare"]["analysis_plan_rate"] == 0.0
+    assert metrics["data_raw_with_data"]["avg_tool_calls"] == 0.0
+    assert metrics["data_raw_with_data"]["analysis_plan_rate"] == 0.0
     assert metrics["data_python_tool"]["accuracy"] == 1.0
     assert metrics["data_research_runtime"]["code_execution_success_rate"] == 1.0
     assert metrics["data_python_tool"]["analysis_plan_rate"] == 0.0

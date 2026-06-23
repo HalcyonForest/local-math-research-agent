@@ -17,7 +17,7 @@ traces и failure-mode reports.
 
 ## История За 60 Секунд
 
-Я начал с честного prompt-only baseline на маленькой локальной модели, а потом
+Я начал с честных raw/strong-prompt baselines на маленькой локальной модели, а потом
 построил runtime-слой, который превращает "модель дала ответ" в полноценное
 аудируемое agent execution:
 
@@ -31,10 +31,11 @@ traces и failure-mode reports.
 - target-leak checks;
 - отчеты по ошибкам и негативным экспериментам.
 
-На MATH-style задачах Qwen3.5-4B вырос с 15.8% до 27.6% за счет комбинации
-Python/SymPy tools и adaptive routing. На DataBench-style CSV задачах я построил
-data research runtime, который читает schema/stats, пишет pandas-код, проверяет
-ответ независимым запросом, хранит evidence и аудирует ложное согласие между
+На MATH-style задачах Qwen3.5-4B дошел до 27.6% против 16.6% raw baseline и
+15.8% strong-prompt baseline за счет Python/SymPy tools и adaptive routing. На
+DataBench-style CSV задачах я построил data research runtime, который читает
+schema/stats, пишет pandas-код, проверяет ответ независимым запросом, хранит
+evidence, гоняет portfolio/beam candidates и аудирует ложное согласие между
 несколькими candidate lanes.
 
 Главный инженерный вывод: "добавить еще агентов" само по себе почти ничего не
@@ -65,16 +66,38 @@ traces, найти regressions, отвергнуть слабую идею и о
 
 ## Headline Results
 
-| Benchmark | Model | Baseline | Best measured mode | Result | Interpretation |
-|---|---|---:|---:|---:|---|
-| MATH500-style | Qwen3.5-4B via Ollama | `strong_prompt` 15.8% | `adaptive_tools_or_minimal_strategy` 27.6% | +11.8pp | Основной прирост дали tool execution и adaptive routing. |
-| DataBench dev250 | Qwen3.5-4B via Ollama | `portfolio_v2_beam_v1` 83.6% | `portfolio_v2_beam_v1_multisupport_audit_v1_1` 84.0% | +0.4pp | Не статистический breakthrough; полезный false-consensus case study. |
+### MATH500 Ladder
 
-DataBench audit исправил один конкретный wrong `multi_support` answer без
-регрессий на dev250. Я не продаю это как большой aggregate accuracy gain.
-Сильный вывод другой: даже "независимые" candidate lanes могут согласиться на
-одном и том же неправильном grounding/query. Поэтому agreement недостаточно:
-нужно проверять качество evidence.
+Model: `qwen3.5:4b` via Ollama. Dataset size: 500 tasks.
+
+| Stage | Mode | Accuracy | Correct | What changed |
+|---|---|---:|---:|---|
+| Raw model | `bare` | 16.6% | 83/500 | Minimal direct-answer baseline. |
+| Strong prompt | `strong_prompt` | 15.8% | 79/500 | Stronger instruction alone did not help this local model. |
+| + Python/SymPy tools | `full_tools_no_repair` | 24.2% | 121/500 | Deterministic execution produced the largest MATH gain. |
+| + naive self-repair | `full_tools_direct_repair` | 20.2% | 101/500 | Repair without good gating hurt accuracy. |
+| + adaptive routing | `adaptive_tools_or_minimal_strategy` | 27.6% | 138/500 | Best measured MATH mode: tools for toolable tasks, compact strategy context for the rest. |
+
+### DataBench200 Ladder
+
+Model: `qwen3.5:4b` via Ollama. Dataset: 200-task local DataBench CSV-QA subset.
+
+| Stage | Mode | Accuracy | Correct | What changed |
+|---|---|---:|---:|---|
+| Raw model with data summary | `data_raw_with_data` | 0.0% | 0/200 | Question + schema/sample/stats, but no answer contract, tools, or scaffold. |
+| Strong prompt with data summary | `data_strong_prompt` | 36.0% | 72/200 | Output contract and data-analysis framing. |
+| + pandas execution | `data_python_tool` | 66.5% | 133/200 | One generated pandas script, executed locally. |
+| + self-validation / research runtime | `data_research_runtime` | 72.5% | 145/200 | Schema artifacts, analysis plan, independent verification, repair, evidence selector. |
+| + portfolio / beam candidates | `data_research_runtime_portfolio_v2_beam_v1` | 82.5% | 165/200 | Compiler diagnostics, semantic repair, portfolio arbitration, beam candidates. |
+| + false-consensus audit | `data_research_runtime_portfolio_v2_beam_v1_multisupport_audit_v1_1` | 83.0% | 166/200 | Current local champion; audits false `multi_support` and null-like agreement. |
+
+DataBench audit added only +0.5pp on this 200-task subset. Не статистический breakthrough;
+useful diagnostic case study: не продаю это как большой aggregate accuracy gain.
+The stronger result is the full ladder: raw/unguided table reasoning was
+essentially unusable, pandas execution made the system real, and portfolio/beam
+selection added another large jump. The audit is valuable as a failure-analysis
+case study: even "independent" candidate lanes can agree on the same wrong
+grounding/query, so agreement quality must be inspected.
 
 ## Что Проект Показывает
 
@@ -211,6 +234,7 @@ Data-analysis modes:
 
 | Mode | Purpose |
 |---|---|
+| `data_raw_with_data` | Raw model sees schema/sample/stats, but gets no tools, answer contract, plan, validation, or research scaffold. |
 | `data_strong_prompt` | Prompt-only table QA baseline. |
 | `data_python_tool` | One-shot pandas code execution baseline. |
 | `data_research_runtime` | Schema/stats artifacts, plan, code, independent verification, hypothesis ledger, evidence selector. |

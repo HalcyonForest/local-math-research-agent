@@ -175,6 +175,8 @@ PLAYBOOK_CONTROLS = {
     "data_research_runtime_wrong_domain_playbook_v1": "wrong_domain",
 }
 DATA_MODES = [
+    "data_bare",
+    "data_raw_with_data",
     "data_strong_prompt",
     "data_python_tool",
     "data_research_runtime",
@@ -207,12 +209,14 @@ DATA_MODES = [
     "data_research_runtime_wrong_domain_expert_cards",
 ]
 DEFAULT_DATA_CACHE_MODES = {
+    "data_bare",
+    "data_raw_with_data",
     "data_strong_prompt",
     "data_python_tool",
     "data_research_runtime",
     "data_research_runtime_portfolio_v2",
 }
-BASELINE_DATA_CACHE_MODES = {"data_strong_prompt", "data_python_tool"}
+BASELINE_DATA_CACHE_MODES = {"data_bare", "data_raw_with_data", "data_strong_prompt", "data_python_tool"}
 DATA_MODE_CACHE_VERSION = "data-mode-cache-v3"
 
 
@@ -971,7 +975,19 @@ def run_data_example(mode: str, model, cfg: HarnessConfig, ex: DataAnalysisExamp
     hypotheses: list[dict[str, Any]] = []
     independent_verification_passed = False
 
-    if mode == "data_strong_prompt":
+    if mode == "data_bare":
+        prompt = _bare_data_prompt(ex)
+        raw_output = model.invoke(prompt).content
+        llm_calls += 1
+        final_answer = normalize_data_final_answer(ex.question, _extract_data_answer(raw_output), expected_answer_type)["answer"]
+        trace_events.append({"node_id": "data_bare", "details": {"answer": final_answer}})
+    elif mode == "data_raw_with_data":
+        prompt = _raw_with_data_prompt(ex, artifact_context)
+        raw_output = model.invoke(prompt).content
+        llm_calls += 1
+        final_answer = normalize_data_final_answer(ex.question, _extract_data_answer(raw_output), expected_answer_type)["answer"]
+        trace_events.append({"node_id": "data_raw_with_data", "details": {"answer": final_answer}})
+    elif mode == "data_strong_prompt":
         prompt = _strong_prompt(ex, artifact_context)
         raw_output = model.invoke(prompt).content
         llm_calls += 1
@@ -2328,6 +2344,26 @@ Question:
 
 {artifact_context}
 """
+
+
+def _bare_data_prompt(ex: DataAnalysisExample) -> str:
+    files = "\n".join(f"- {path.name}" for path in ex.data_files)
+    return f"""Question:
+{ex.question}
+
+Available CSV files:
+{files}
+
+Answer:"""
+
+
+def _raw_with_data_prompt(ex: DataAnalysisExample, artifact_context: str) -> str:
+    return f"""Question:
+{ex.question}
+
+{artifact_context}
+
+Answer:"""
 
 
 def _step_tool_prompt_context(grounding_probe_context: str, step_plan_context: str) -> str:

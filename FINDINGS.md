@@ -211,3 +211,30 @@ case study and can be retained as the frozen local champion.
 Use small aggregate gains as failure-analysis artifacts unless they clear a
 predeclared promotion gate: larger same-subset lift, multiple true fixes with
 low regressions, or meaningful latency/tool reduction.
+
+### Finding 011: DataBench gains are dominated by execution and candidate selection, not raw data-summary prompting
+
+Status: validated
+
+#### Claim
+On the 200-task local DataBench CSV-QA subset, merely showing the model a
+schema/sample/stats summary without an answer contract or tools did not produce
+accepted answers. The main accuracy gains came from strong output framing,
+pandas execution, research-runtime verification, and portfolio/beam candidate
+selection.
+
+#### Evidence
+DataBench200 ladder with Qwen3.5-4B: `data_raw_with_data` scored 0/200,
+`data_strong_prompt` scored 72/200, `data_python_tool` scored 133/200,
+`data_research_runtime` scored 145/200, `portfolio_v2_beam_v1` scored 165/200,
+and `multisupport_audit_v1_1` scored 166/200.
+
+#### Limitations
+The raw-with-data mode intentionally lacks an output contract and tool access,
+so it is a lower-bound baseline rather than a fair agent baseline.
+
+#### Reusable rule
+For data-analysis tasks, public results should report a staged ladder that
+separates prompt framing, executable tool use, verification, candidate
+selection, and audit layers. Do not use no-data or instructionless baselines as
+the main headline without explaining what they measure.

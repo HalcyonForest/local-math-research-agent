@@ -14,15 +14,16 @@ This is an eval-driven agent harness for local Qwen 4B-class models. It supports
 Python/SymPy/pandas tools, runtime routing, candidate portfolio and beam
 selection, independent verification, trace logging, target-leak controls, and
 reproducible ablation reports. I used it to improve MATH-style reasoning from
-15.8% to 27.6% and to build a DataBench CSV QA agent reaching 84.0% on dev250,
-with documented failure modes and negative ablations.
+16.6% raw / 15.8% strong-prompt baselines to 27.6%, and to move a 200-task
+DataBench CSV-QA lane from 36.0% strong-prompt accuracy to 83.0% with tool
+execution, verification, portfolio/beam selection, and false-consensus audit.
 
 ## AI Agent Engineer Story
 
-1. I started with a prompt-only local model baseline because I wanted to measure
-   scaffold effects, not subjective answer quality.
+1. I started with raw and strong-prompt local model baselines because I wanted
+   to measure scaffold effects, not subjective answer quality.
 2. On MATH-style tasks, Python/SymPy tool execution and adaptive routing moved
-   Qwen3.5-4B from 15.8% to 27.6%.
+   Qwen3.5-4B from 16.6% raw / 15.8% strong-prompt baselines to 27.6%.
 3. I then added a DataBench CSV/table-QA lane because it better resembles
    data-analysis agents: schema grounding, pandas execution, verification, and
    answer selection.
@@ -32,11 +33,14 @@ with documented failure modes and negative ablations.
 5. Portfolio and beam candidates helped, but not every idea worked. Step-tool
    prompt injection hurt accuracy, beam v4 tied but was slower, and playbooks
    failed their first control gate.
-6. The most interesting finding was false multi-support: multiple lanes can
-   agree on the same wrong grounding. I added an audit layer that fixed a
-   concrete null-like false-agreement case without regressions, but I do not
-   overclaim the small aggregate delta.
-7. The project is now packaged as an eval/observability harness: results,
+6. On the 200-task DataBench ladder, strong prompt reached 36.0%, pandas
+   execution reached 66.5%, research runtime reached 72.5%, and portfolio/beam
+   selection reached 82.5%.
+7. The most interesting finding was false multi-support: multiple lanes can
+   agree on the same wrong grounding. I added an audit layer that reached 83.0%
+   on DataBench200 and fixed a concrete null-like false-agreement case without
+   regressions, but I do not overclaim the small aggregate delta.
+8. The project is now packaged as an eval/observability harness: results,
    traces, failure taxonomy, reproducibility commands, and stop rules.
 
 ## Hiring Manager Framing

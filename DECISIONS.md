@@ -217,3 +217,29 @@ diagnostic case studies, not headline accuracy improvements.
 
 #### Status
 active
+
+### Decision 2026-06-23-001: Report public results as staged benchmark ladders
+
+#### Context
+Resume and GitHub positioning need to avoid misleading baseline choices. The
+DataBench lane previously risked comparing the final audit mode only against an
+already-strong portfolio/beam baseline, while the project story is stronger when
+it shows every scaffold layer.
+
+#### Decision
+Use staged result ladders for public claims: raw/strong-prompt baselines, tool
+execution, self-validation/research runtime, portfolio/beam selection, and final
+audit. Keep small audit deltas framed as diagnostics, not broad aggregate
+breakthroughs.
+
+#### Alternatives considered
+Claiming only `15.8% -> 27.6%` for MATH and `83.6% -> 84.0%` for DataBench, or
+using a no-data raw baseline as the DataBench headline.
+
+#### Consequences
+README, reports, and resume bullets should emphasize MATH500 `16.6%/15.8% ->
+27.6%` and DataBench200 `36.0% -> 83.0%`, with raw-with-data included as a
+lower-bound baseline and audit gains described as failure-analysis value.
+
+#### Status
+active

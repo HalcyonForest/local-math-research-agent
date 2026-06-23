@@ -215,6 +215,40 @@ def test_data_research_runtime_playbook_emits_context_and_obligations():
     assert all(example.target not in call for call in model.calls)
 
 
+def test_data_bare_uses_no_tools_or_research_runtime_artifacts():
+    cfg = HarnessConfig(model_backend="fake", dataset_path=str(FIXTURE), max_runtime_sec_per_problem=10)
+    model = FakeModelAdapter()
+    example = load_data_analysis_dataset(FIXTURE, max_examples=1)[0]
+    state = run_data_example("data_bare", model, cfg, example)
+    prediction = prediction_from_data_state(state)
+    assert prediction["llm_calls"] == 1
+    assert prediction["tool_calls"] == 0
+    assert prediction["analysis_plan_present"] is False
+    assert prediction["research_artifact_count"] == 0
+    assert prediction["verification_artifact_count"] == 0
+    assert prediction["compiler_candidate_count"] == 0
+    assert prediction["evidence_selection_basis"] == "llm_only"
+    assert prediction["evidence_tier"] == "unverified"
+    assert "DATASET ARTIFACTS" not in model.calls[0]
+
+
+def test_data_raw_with_data_uses_artifacts_but_no_tools_or_research_runtime():
+    cfg = HarnessConfig(model_backend="fake", dataset_path=str(FIXTURE), max_runtime_sec_per_problem=10)
+    model = FakeModelAdapter()
+    example = load_data_analysis_dataset(FIXTURE, max_examples=1)[0]
+    state = run_data_example("data_raw_with_data", model, cfg, example)
+    prediction = prediction_from_data_state(state)
+    assert prediction["llm_calls"] == 1
+    assert prediction["tool_calls"] == 0
+    assert prediction["analysis_plan_present"] is False
+    assert prediction["research_artifact_count"] == 0
+    assert prediction["verification_artifact_count"] == 0
+    assert prediction["compiler_candidate_count"] == 0
+    assert prediction["evidence_selection_basis"] == "llm_only"
+    assert prediction["evidence_tier"] == "unverified"
+    assert "DATA ARTIFACTS" in model.calls[0]
+
+
 def test_data_python_tool_does_not_emit_research_runtime_artifacts():
     cfg = HarnessConfig(model_backend="fake", dataset_path=str(FIXTURE), max_runtime_sec_per_problem=10)
     model = FakeModelAdapter()

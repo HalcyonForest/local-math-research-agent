@@ -80,6 +80,50 @@ What changed because of this.
 #### Next steps
 Smallest valuable follow-up.
 
+### 2026-06-23 — Packaged final MATH500 and DataBench200 result ladders
+
+#### Task
+Update public project packaging after the DataBench200 `data_raw_with_data`
+baseline finished.
+
+#### Capability targeted
+Evaluation / reproducibility / public benchmark reporting.
+
+#### Context loaded
+Loaded project memory, findings, decisions, harness design, benchmark registry,
+eval protocol, error taxonomy, ablation plan, contamination policy, recent
+research log entries, README, docs/results, and existing public reports.
+
+#### Agents used
+Main implementation agent following the agent-harness-research-loop workflow.
+
+#### Actions
+Added `data_raw_with_data` as a baseline mode that sees schema/sample/stats but
+has no tool execution, strong answer contract, research artifacts, verification,
+compiler, portfolio, or beam. Updated README, docs/results, math report, and
+DataBench report to show two staged ladders: MATH500 and DataBench200.
+
+#### Results
+MATH500 Qwen3.5-4B ladder: raw `bare` 83/500, `strong_prompt` 79/500,
+`full_tools_no_repair` 121/500, `full_tools_direct_repair` 101/500, and
+`adaptive_tools_or_minimal_strategy` 138/500. DataBench200 ladder:
+`data_raw_with_data` 0/200, `data_strong_prompt` 72/200, `data_python_tool`
+133/200, `data_research_runtime` 145/200, `portfolio_v2_beam_v1` 165/200, and
+`multisupport_audit_v1_1` 166/200.
+
+#### Error categories
+E06 parsing/output-format failure, E09 verification failure, E11 evaluation
+workflow risk, E12 data-analysis failure.
+
+#### Decision
+Public claims should use staged ladders and avoid selling the small
+multi-support audit delta as a broad aggregate accuracy breakthrough.
+
+#### Next steps
+Use the new README/results tables for the GitHub project and resume bullet;
+avoid further DataBench micro-optimization unless a new failure slice clears a
+predeclared promotion gate.
+
 ### 2026-06-15 — Permanent agent harness research structure setup
 
 #### Task
